@@ -39,7 +39,7 @@ const OFFICIAL_ADDONS = [
         id: 4,
         name: 'BACKDROP\nEKSKLUSIF',
         desc: 'Backdrop foto 3D custom nama & karakter beruang To Meet untuk kenangan foto manis.',
-        price: 'Rp 700.000'
+        price: 'Rp 1.500.000'
     },
     {
         id: 5,
