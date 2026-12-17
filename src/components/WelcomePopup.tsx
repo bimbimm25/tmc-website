@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, AlertTriangle, ExternalLink, Link2 } from 'lucide-react';
+import { X, CheckCircle2 } from 'lucide-react';
 
-const STORAGE_KEY_HIDE_TODAY = 'tomeet_welcome_popup_hide_date';
-const SESSION_KEY_SHOWN = 'tomeet_welcome_popup_shown_session';
+const STORAGE_KEY_HIDE_TODAY = 'tomeet_welcome_popup_recovered_hide_date';
+const SESSION_KEY_SHOWN = 'tomeet_welcome_popup_recovered_shown_session';
 
 function getTodayDateString(): string {
     const now = new Date();
@@ -67,15 +67,15 @@ export default function WelcomePopup() {
                 {/* Header: Ikon, Badge & Tombol Tutup Sejajar */}
                 <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4 flex items-center justify-between gap-3 border-b border-[#e6ccb2]/50 bg-[#FAF0E6]/35">
                     <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0">
-                            <AlertTriangle className="w-5 h-5" />
+                        <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center shrink-0">
+                            <CheckCircle2 className="w-5 h-5" />
                         </div>
                         <div className="text-left min-w-0">
                             <span className="inline-block text-[10px] font-black text-[#8c5a3c] uppercase tracking-wider leading-none">
                                 Pemberitahuan Layanan
                             </span>
                             <h3 className="text-sm sm:text-base font-black text-[#3d2314] leading-snug mt-0.5">
-                                Gangguan Server Sementara
+                                Website Telah Kembali Normal
                             </h3>
                         </div>
                     </div>
@@ -90,64 +90,29 @@ export default function WelcomePopup() {
                     </button>
                 </div>
 
-                {/* Body: Rata Kiri agar Rapi & Nyaman Dibaca */}
-                <div className="p-5 sm:p-6 space-y-4">
+                {/* Body */}
+                <div className="p-5 sm:p-6 space-y-5">
                     <div className="text-left space-y-2.5 text-xs sm:text-[13px] text-[#5a4232] font-medium leading-relaxed">
                         <p>
-                            Mohon maaf atas ketidaknyamanannya. Sejak{' '}
-                            <span className="font-bold text-[#3d2314]">14 Desember 2026</span>, server
-                            kami sedang mengalami kendala teknis sehingga seluruh data di website To Meet
-                            Cafe untuk sementara belum dapat diakses.
+                            Kabar baik! Proses pemulihan server telah selesai dan seluruh layanan di
+                            website <span className="font-bold text-[#3d2314]">To Meet Cafe</span> kini
+                            sudah dapat diakses kembali secara normal.
                         </p>
                         <p>
-                            Selama proses pemulihan berlangsung, informasi layanan dan tautan penting kami
-                            dialihkan sementara melalui halaman resmi berikut:
+                            Kami memohon maaf yang sebesar-besarnya atas ketidaknyamanan yang terjadi
+                            akibat kendala teknis kemarin. Terima kasih banyak atas kesabaran dan
+                            pengertian Anda.
                         </p>
                     </div>
 
-                    {/* Kartu Tautan Alternatif */}
-                    <a
-                        href="https://desty.page/tomeet.cafe"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#FAF0E6]/60 hover:bg-[#FAF0E6] border border-[#e6ccb2] transition group"
+                    {/* Tombol Aksi */}
+                    <button
+                        type="button"
+                        onClick={handleClose}
+                        className="w-full py-2.5 px-4 bg-[#8c5a3c] hover:bg-[#73482f] active:scale-[0.98] text-white font-black text-xs rounded-xl shadow-xs transition uppercase tracking-wider cursor-pointer"
                     >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-8 h-8 rounded-lg bg-white border border-[#e6ccb2]/70 text-[#8c5a3c] flex items-center justify-center shrink-0">
-                                <Link2 className="w-4 h-4" />
-                            </div>
-                            <div className="text-left min-w-0">
-                                <span className="block text-[10px] font-bold text-[#8c5a3c] uppercase tracking-wider leading-none">
-                                    Halaman Alternatif
-                                </span>
-                                <span className="block text-xs sm:text-[13px] font-black text-[#3d2314] truncate mt-0.5">
-                                    desty.page/tomeet.cafe
-                                </span>
-                            </div>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-[#8c5a3c] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition shrink-0" />
-                    </a>
-
-                    {/* Tombol Aksi Simetris */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                        <a
-                            href="https://desty.page/tomeet.cafe"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={handleClose}
-                            className="w-full py-2.5 px-4 bg-[#8c5a3c] hover:bg-[#73482f] active:scale-[0.98] text-white font-black text-xs rounded-xl shadow-xs transition inline-flex items-center justify-center gap-1.5 uppercase tracking-wider cursor-pointer"
-                        >
-                            <span>Buka Desty Page</span>
-                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                        </a>
-                        <button
-                            type="button"
-                            onClick={handleClose}
-                            className="w-full py-2.5 px-4 bg-[#FAF0E6] hover:bg-[#e6ccb2]/70 active:scale-[0.98] text-[#3d2314] font-black text-xs rounded-xl border border-[#e6ccb2] transition uppercase tracking-wider cursor-pointer"
-                        >
-                            Mengerti
-                        </button>
-                    </div>
+                        Mulai Jelajahi
+                    </button>
                 </div>
 
                 {/* Footer: Checklist "Jangan lihatkan lagi hari ini" */}
