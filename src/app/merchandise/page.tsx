@@ -613,7 +613,7 @@ export default function MerchandisePage() {
                                     </div>
                                     <h4 className="font-black text-sm lg:text-base text-[#3d2314]">Gagal Memuat Data Merchandise</h4>
                                     <p className="text-xs lg:text-sm text-[#6c584c] font-semibold max-w-xs mx-auto">
-                                        Server Sedang Sibuk Atau Sedang Offline.
+                                        Terjadi kesalahan saat memuat data merchandise.
                                     </p>
                                     <button
                                         type="button"

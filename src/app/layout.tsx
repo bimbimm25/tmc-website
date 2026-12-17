@@ -5,6 +5,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SmoothScroll from '@/components/SmoothScroll';
 import ScrollToTop from '@/components/ScrollToTop';
+import WelcomePopup from '@/components/WelcomePopup';
 import Script from 'next/script';
 
 const jakartaSans = Plus_Jakarta_Sans({
@@ -209,6 +210,7 @@ export default function RootLayout({
           <main className="bg-[#fffaf1] flex-1">{children}</main>
           <Footer />
         </SmoothScroll>
+        <WelcomePopup />
         {/* Google tag (gtag.js) */}
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-40E5JR4WGD"

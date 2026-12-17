@@ -555,7 +555,7 @@ export default function DigitalMenuPage() {
                                     <div className="space-y-1">
                                         <h4 className="font-black text-sm lg:text-base text-[#3d2314]">Gagal Memuat Data Menu</h4>
                                         <p className="text-xs lg:text-sm text-[#6c584c] font-semibold max-w-sm mx-auto">
-                                            Server Sedang Sibuk atau Anda Sedang Offline. Silakan coba lagi nanti.
+                                            Terjadi kesalahan saat mengambil data menu.
                                         </p>
                                     </div>
                                     <button

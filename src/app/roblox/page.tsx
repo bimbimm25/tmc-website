@@ -473,7 +473,7 @@ export default function RobloxPage() {
                 {!isLoading && isError && (
                     <div className="py-10 text-center space-y-2 bg-[#FAF0E6]/50 rounded-3xl border border-rose-200 p-6">
                         <AlertCircle className="w-6 h-6 text-rose-600 mx-auto" />
-                        <p className="text-xs text-[#6c584c] font-semibold">Gagal memuat misi dari server.</p>
+                        <p className="text-xs text-[#6c584c] font-semibold">Terjadi kesalahan saat memuat misi & badge Roblox.</p>
                     </div>
                 )}
 
