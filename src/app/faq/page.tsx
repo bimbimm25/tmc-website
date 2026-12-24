@@ -167,7 +167,7 @@ const FAQ_DATA: FAQItem[] = [
         answer: 'Saat ini To Meeet Cafe belum pet-friendly, sehingga belum diperkenankan membawa hewan peliharaan ke area cafe.'
     },
     {
-        id: 'gen-19',
+        id: 'gen-20',
         category: 'general',
         question: 'Apakah tingkat kemanisan minuman bisa disesuaikan ? ',
         answer: 'Bisa, tingkat kemanisan minuman dapat disesuaikan (less sugar). Silakan informasikan permintaan kepada waiter atau kasir saat melakukan pemesanan. Namun gula yang bisa diatur adalah gula tambahannya saja karena sebagian besar minuman menggunakan powder dan syrup yang sudah mengandung gula'
