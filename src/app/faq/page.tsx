@@ -160,6 +160,18 @@ const FAQ_DATA: FAQItem[] = [
         question: 'Apakah To Meet Cafe sudah bersertifikasi halal?',
         answer: 'Ya, To Meet Cafe telah bersertifikasi halal dan berkomitmen untuk menjaga kehalalan produk melalui pemilihan bahan baku dan proses pengolahan yang sesuai dengan ketentuan halal.'
     },
+    {
+        id: 'gen-19',
+        category: 'general',
+        question: 'Apakah di To Meeet Cafe diperbolehkan membawa hewan peliharaan (kucing/anjing) ?',
+        answer: 'Saat ini To Meeet Cafe belum pet-friendly, sehingga belum diperkenankan membawa hewan peliharaan ke area cafe.'
+    },
+    {
+        id: 'gen-19',
+        category: 'general',
+        question: 'Apakah tingkat kemanisan minuman bisa disesuaikan ? ',
+        answer: 'Bisa, tingkat kemanisan minuman dapat disesuaikan (less sugar). Silakan informasikan permintaan kepada waiter atau kasir saat melakukan pemesanan. Namun gula yang bisa diatur adalah gula tambahannya saja karena sebagian besar minuman menggunakan powder dan syrup yang sudah mengandung gula'
+    },
 
     // Reservasi
     {

@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import Link from 'next/link';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
-    Phone, Users, Clock, Sparkles, Heart, Utensils,
+    Phone, Sparkles, Heart, Utensils,
     Camera, ImageOff, CalendarCheck, MessageSquare, CreditCard,
     Info, Gift, Layers, ArrowRight, X, AlertCircle, PartyPopper,
     ChevronLeft, ChevronRight, ZoomIn
@@ -46,7 +45,20 @@ const OFFICIAL_ADDONS = [
         name: 'FACE\nPAINTING',
         desc: 'Layanan face painting profesional untuk anak-anak dengan tema beruang lucu dan aman.',
         price: 'Rp 1.200.000 / 30 Anak'
+    },
+    {
+        id: 6,
+        name: 'PHOTOBOOTH',
+        desc: 'Layanan photobooth untuk mengabadikan momen seru bersama teman dan keluarga melalui sesi foto dengan hasil cetak foto yang bisa dibawa pulang sebagai kenang-kenangan.',
+        price: 'Rp 1.200.000'
     }
+];
+
+// Pilihan Paket MBG Meal khusus Fun Party
+const FUN_PARTY_MBG_MEALS = [
+    { name: 'MBG Onigiri', price: 'Rp 2.700.000' },
+    { name: 'MBG Bolognese Spaghetti', price: 'Rp 2.800.000' },
+    { name: 'MBG Creamy Spaghetti', price: 'Rp 2.900.000' },
 ];
 
 // Foto-Foto Galeri Murni Tanpa Tulisan
@@ -169,13 +181,119 @@ function shouldHideAddons(title?: string | null): boolean {
     );
 }
 
+function isFunPartyPackage(title?: string | null): boolean {
+    if (!title) return false;
+    return title.toLowerCase().includes('fun party');
+}
+
+type PackageGroupKey = 'in_house' | 'on_the_go' | 'surprise' | 'family';
+
+const PACKAGE_SECTIONS: {
+    number: string;
+    title: string;
+    subtitle: string;
+    badge: string;
+    badgeClass: string;
+    groups: {
+        key: PackageGroupKey;
+        title: string;
+        desc: string;
+        cta: string;
+        fallbackImage: string;
+    }[];
+}[] = [
+    {
+        number: '01.',
+        title: 'BIRTHDAY PARTY',
+        subtitle: 'For a more special celebration, planned, and prepared just for you.',
+        badge: 'RESERVATION REQUIRED',
+        badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+        groups: [
+            {
+                key: 'in_house',
+                title: 'Birthday Party In House',
+                desc: 'Celebrate your birthday at To Meet Cafe (Mini Cub, Teddy Bliss, Golden Bear).',
+                cta: 'View Package & Facilities',
+                fallbackImage: '/img/gallery-birthday/Galery.jpg',
+            },
+            {
+                key: 'on_the_go',
+                title: 'Birthday Party On The Go',
+                desc: 'Bring the birthday celebration to your chosen location (Fun Party, Dream Party).',
+                cta: 'View Package & Facilities',
+                fallbackImage: '/img/gallery-birthday/Galery(1).jpg',
+            },
+        ],
+    },
+    {
+        number: '02.',
+        title: 'IN-CAFE BIRTHDAY PACKAGE',
+        subtitle: 'Simple birthday celebrations you can enjoy directly at the cafe.',
+        badge: 'WALK-IN',
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        groups: [
+            {
+                key: 'surprise',
+                title: 'Paket Surprise Birthday',
+                desc: 'A little surprise for your special someone directly at the cafe.',
+                cta: 'View Details',
+                fallbackImage: '/img/gallery-birthday/Galery(2).jpg',
+            },
+            {
+                key: 'family',
+                title: 'Family Package Birthday',
+                desc: 'Celebrate special moments with family (Tiny Party, Teddy Party, Happy Party).',
+                cta: 'View Details',
+                fallbackImage: '/img/gallery-birthday/Galery(3).jpg',
+            },
+        ],
+    },
+];
+
+function matchPackageToGroup(title?: string | null): PackageGroupKey | null {
+    if (!title) return null;
+    const lower = title.toLowerCase();
+
+    if (
+        lower.includes('mini cub') ||
+        lower.includes('teddy bliss') ||
+        lower.includes('golden bear') ||
+        lower.includes('in house')
+    ) {
+        return 'in_house';
+    }
+
+    if (
+        lower.includes('fun party') ||
+        lower.includes('dream party') ||
+        lower.includes('on the go')
+    ) {
+        return 'on_the_go';
+    }
+
+    if (lower.includes('surprise')) {
+        return 'surprise';
+    }
+
+    if (
+        lower.includes('tiny party') ||
+        lower.includes('teddy party') ||
+        lower.includes('happy party') ||
+        lower.includes('family')
+    ) {
+        return 'family';
+    }
+
+    return null;
+}
+
 export default function BirthdayPage() {
-    // Inisialisasi awal langsung dari cache modul jika ada
     const [packages, setPackages] = useState<BirthdayPackageItem[]>(() => cachedBirthdayPackages || []);
     const [banner, setBanner] = useState<BannerItem | null>(() => cachedBirthdayBanner);
     const [isBannerChecked, setIsBannerChecked] = useState<boolean>(() => cachedBirthdayBanner !== null);
 
     const [selectedPackage, setSelectedPackage] = useState<BirthdayPackageItem | null>(null);
+    const [activeGroupKey, setActiveGroupKey] = useState<PackageGroupKey | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [isError, setIsError] = useState<boolean>(false);
 
@@ -187,6 +305,39 @@ export default function BirthdayPage() {
     // State Zoom Foto Lightbox
     const [zoomedPhotoIndex, setZoomedPhotoIndex] = useState<number | null>(null);
 
+    const packagesSectionRef = useRef<HTMLElement>(null);
+    const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
+    const lastSectionNumberRef = useRef<string | null>(null);
+
+    const groupedPackages = useMemo(() => {
+        const map: Record<PackageGroupKey, BirthdayPackageItem[]> = {
+            in_house: [],
+            on_the_go: [],
+            surprise: [],
+            family: [],
+        };
+
+        packages.forEach((pkg) => {
+            const key = matchPackageToGroup(pkg.title);
+            if (key) {
+                map[key].push(pkg);
+            }
+        });
+
+        return map;
+    }, [packages]);
+
+    const activeGroupMeta = useMemo(() => {
+        if (!activeGroupKey) return null;
+        for (const sec of PACKAGE_SECTIONS) {
+            const found = sec.groups.find((g) => g.key === activeGroupKey);
+            if (found) return { section: sec, group: found };
+        }
+        return null;
+    }, [activeGroupKey]);
+
+    const activePackagesList = activeGroupKey ? groupedPackages[activeGroupKey] : [];
+
     const handlePrevSlide = () => {
         setCurrentSlide((prev) => (prev === 0 ? totalSlides - 1 : prev - 1));
     };
@@ -195,7 +346,6 @@ export default function BirthdayPage() {
         setCurrentSlide((prev) => (prev === totalSlides - 1 ? 0 : prev + 1));
     };
 
-    // Navigasi Foto Saat Mode Zoom Aktif
     const handlePrevZoomPhoto = useCallback(() => {
         setZoomedPhotoIndex((prev) => (prev === null || prev === 0 ? GALLERY_PHOTOS.length - 1 : prev - 1));
     }, []);
@@ -204,23 +354,50 @@ export default function BirthdayPage() {
         setZoomedPhotoIndex((prev) => (prev === null || prev === GALLERY_PHOTOS.length - 1 ? 0 : prev + 1));
     }, []);
 
-    // Kunci scroll body saat modal paket atau zoom gambar aktif
+    const scrollToElementTop = (el: HTMLElement | null) => {
+        if (!el) return;
+        const navbarOffset = 90;
+        const targetY = el.getBoundingClientRect().top + window.scrollY - navbarOffset;
+        window.scrollTo({
+            top: Math.max(0, targetY),
+            behavior: 'instant',
+        });
+    };
+
+    const handleChangeGroup = (groupKey: PackageGroupKey | null, sectionNumber?: string) => {
+        if (groupKey && sectionNumber) {
+            lastSectionNumberRef.current = sectionNumber;
+        }
+        setActiveGroupKey(groupKey);
+    };
+
+    // Sinkronkan posisi scroll tepat setelah React selesai merender tampilan baru
+    useEffect(() => {
+        if (activeGroupKey) {
+            requestAnimationFrame(() => {
+                scrollToElementTop(packagesSectionRef.current);
+            });
+        } else if (lastSectionNumberRef.current) {
+            const targetSection = sectionRefs.current[lastSectionNumberRef.current];
+            requestAnimationFrame(() => {
+                scrollToElementTop(targetSection || packagesSectionRef.current);
+            });
+        }
+    }, [activeGroupKey]);
+
+    // Kunci scroll body tanpa mengubah posisi scroll & tanpa layout shift
     useEffect(() => {
         const isLocked = Boolean(selectedPackage || zoomedPhotoIndex !== null);
         if (!isLocked) return;
 
-        const origHtml = document.documentElement.style.overflow;
-        const origBody = document.body.style.overflow;
+        const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+        const origBodyOverflow = document.body.style.overflow;
+        const origBodyPaddingRight = document.body.style.paddingRight;
 
-        document.documentElement.style.overflow = 'hidden';
         document.body.style.overflow = 'hidden';
-
-        const preventScroll = (e: TouchEvent | WheelEvent) => {
-            const target = e.target as HTMLElement;
-            const card = document.getElementById('bday-modal-card');
-            if (card && card.contains(target)) return;
-            e.preventDefault();
-        };
+        if (scrollbarWidth > 0) {
+            document.body.style.paddingRight = `${scrollbarWidth}px`;
+        }
 
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
@@ -233,15 +410,11 @@ export default function BirthdayPage() {
             }
         };
 
-        window.addEventListener('wheel', preventScroll, { passive: false });
-        window.addEventListener('touchmove', preventScroll, { passive: false });
         window.addEventListener('keydown', handleKeyDown);
 
         return () => {
-            document.documentElement.style.overflow = origHtml;
-            document.body.style.overflow = origBody;
-            window.removeEventListener('wheel', preventScroll);
-            window.removeEventListener('touchmove', preventScroll);
+            document.body.style.overflow = origBodyOverflow;
+            document.body.style.paddingRight = origBodyPaddingRight;
             window.removeEventListener('keydown', handleKeyDown);
         };
     }, [selectedPackage, zoomedPhotoIndex, handlePrevZoomPhoto, handleNextZoomPhoto]);
@@ -287,7 +460,6 @@ export default function BirthdayPage() {
                 }
             }
 
-            // Ambil banner langsung dari endpoint spesifik jika ada
             if (resBanner && resBanner.ok) {
                 const jsonB = await resBanner.json();
                 if (jsonB.data) {
@@ -301,7 +473,7 @@ export default function BirthdayPage() {
             setPackages([]);
         } finally {
             setIsLoading(false);
-            setIsBannerChecked(true); // Pengecekan banner dashboard tuntas
+            setIsBannerChecked(true);
         }
     }
 
@@ -309,7 +481,6 @@ export default function BirthdayPage() {
         fetchBirthdayData();
     }, []);
 
-    // Langsung arahkan ke banner dashboard. Fallback ke hero-home hanya jika pengecekan selesai dan dashboard kosong
     const heroImage = useMemo(() => {
         if (banner?.image) {
             return banner.image.startsWith('http')
@@ -333,7 +504,6 @@ export default function BirthdayPage() {
                 className={`relative w-full h-screen min-h-dvh flex items-center overflow-hidden border-b border-[#e6ccb2]/50 transition-colors duration-500 ${heroImage ? 'bg-transparent' : 'bg-[#FAF0E6]/30'
                     }`}
             >
-                {/* 1. Background Cover Layer & Gradien Asli */}
                 <div className="absolute inset-0 z-0">
                     {heroImage && (
                         <img
@@ -349,18 +519,14 @@ export default function BirthdayPage() {
                             className="w-full h-full object-cover object-[75%_center] lg:object-center opacity-0 transition-opacity duration-700 ease-out"
                         />
                     )}
-                    {/* Lapisan gradien putih halus sisi kiri */}
                     <div className="absolute inset-0 bg-gradient-to-r from-white via-white/85 to-transparent w-full sm:w-2/3 lg:w-1/2 pointer-events-none" />
                 </div>
 
-                {/* 2. Konten Hero Text & Buttons */}
                 <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-12 sm:pt-16">
                     <div
                         className={`w-full max-w-sm sm:max-w-md lg:max-w-lg space-y-3 sm:space-y-3.5 text-left transition-all duration-700 ease-out ${isBannerChecked ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
                             }`}
                     >
-
-                        {/* Pill Badge */}
                         <div className="flex">
                             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 text-[#8c5a3c] text-[9.5px] font-black tracking-wider uppercase border border-[#e6ccb2]/80 shadow-2xs">
                                 <span>MAKE EVERY MOMENT SPECIAL</span>
@@ -368,7 +534,6 @@ export default function BirthdayPage() {
                             </div>
                         </div>
 
-                        {/* Judul Utama: Utamakan Dashboard -> Fallback Default jika tuntas & kosong */}
                         <h1 className="text-2xl sm:text-3xl lg:text-[2.2rem] font-black text-[#3d2314] tracking-tight leading-[1.15] uppercase">
                             {banner?.title ? (
                                 renderFormattedText(banner.title)
@@ -381,7 +546,6 @@ export default function BirthdayPage() {
                             ) : null}
                         </h1>
 
-                        {/* Subjudul: Utamakan Dashboard -> Fallback Default jika tuntas & kosong */}
                         <p className="text-xs sm:text-[15px] text-[#5a4232] font-semibold leading-relaxed max-w-[260px] sm:max-w-md">
                             {banner?.subtitle ? (
                                 renderFormattedText(banner.subtitle)
@@ -390,9 +554,7 @@ export default function BirthdayPage() {
                             ) : null}
                         </p>
 
-                        {/* 3 Mini Feature Cards: Sejajar Rapi & Konsisten di Semua HP */}
                         <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1 max-w-md">
-                            {/* Card 1 */}
                             <div className="bg-[#FAF0E6]/80 backdrop-blur-xs p-2.5 sm:p-3 rounded-2xl border border-[#e6ccb2]/70 text-center flex flex-col items-center justify-center space-y-1.5 shadow-2xs">
                                 <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white text-[#e85a4f] flex items-center justify-center shadow-2xs">
                                     <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
@@ -404,7 +566,6 @@ export default function BirthdayPage() {
                                 </div>
                             </div>
 
-                            {/* Card 2 */}
                             <div className="bg-[#FAF0E6]/80 backdrop-blur-xs p-2.5 sm:p-3 rounded-2xl border border-[#e6ccb2]/70 text-center flex flex-col items-center justify-center space-y-1.5 shadow-2xs">
                                 <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white text-[#8c5a3c] flex items-center justify-center shadow-2xs">
                                     <Utensils className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -416,7 +577,6 @@ export default function BirthdayPage() {
                                 </div>
                             </div>
 
-                            {/* Card 3 */}
                             <div className="bg-[#FAF0E6]/80 backdrop-blur-xs p-2.5 sm:p-3 rounded-2xl border border-[#e6ccb2]/70 text-center flex flex-col items-center justify-center space-y-1.5 shadow-2xs">
                                 <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white text-amber-500 flex items-center justify-center shadow-2xs">
                                     <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -429,7 +589,6 @@ export default function BirthdayPage() {
                             </div>
                         </div>
 
-                        {/* Tombol Aksi Sejajar Rata Kiri */}
                         <div className="w-full pt-1 flex flex-row items-center gap-2 sm:gap-2.5">
                             <a
                                 href={banner?.cta_link || defaultBookingLink}
@@ -449,13 +608,17 @@ export default function BirthdayPage() {
                                 <span>PILIH PAKET</span>
                             </a>
                         </div>
-
                     </div>
                 </div>
             </section>
 
             {/* 2. OUR PACKAGES */}
-            <section id="packages" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-14 space-y-6">
+            <section
+                ref={packagesSectionRef}
+                id="packages"
+                style={{ overflowAnchor: 'none' }}
+                className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20 space-y-6"
+            >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#e6ccb2]/60 pb-3">
                     <div className="flex items-center gap-2">
                         <BearPawIcon className="w-4 h-4 text-[#8c5a3c]" />
@@ -480,6 +643,7 @@ export default function BirthdayPage() {
                         <AlertCircle className="w-6 h-6 text-rose-600 mx-auto" />
                         <h4 className="font-black text-sm sm:text-base text-[#3d2314]">Gagal Memuat Paket</h4>
                         <button
+                            type="button"
                             onClick={fetchBirthdayData}
                             className="px-4 py-1.5 bg-[#8c5a3c] text-white text-xs sm:text-sm font-bold rounded-full cursor-pointer"
                         >
@@ -490,138 +654,264 @@ export default function BirthdayPage() {
 
                 {!isLoading && !isError && packages.length === 0 && (
                     <div className="py-16 text-center space-y-2 bg-white rounded-3xl border border-[#e6ccb2]/60 p-6">
-                        <Info className="w-6 h-6 text-[#8c5a3c]" />
+                        <Info className="w-6 h-6 text-[#8c5a3c] mx-auto" />
                         <h4 className="font-black text-sm sm:text-base text-[#3d2314]">Belum Ada Paket Birthday</h4>
                         <p className="text-xs sm:text-sm text-[#6c584c]">Paket perayaan sedang disiapkan oleh tim To Meet Cafe.</p>
                     </div>
                 )}
 
-                {!isLoading && !isError && packages.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
-                        {packages.map((pkg, idx) => {
-                            const hasImage = Boolean(pkg.image && pkg.image.trim() !== '');
-                            const pkgImage = hasImage
-                                ? (pkg.image!.startsWith('http')
-                                    ? pkg.image!
-                                    : pkg.image!.startsWith('/img')
-                                        ? pkg.image!
-                                        : `${API_BASE_URL}/storage/${pkg.image}`)
-                                : null;
+                {/* TAMPILAN UTAMA: 2 KATEGORI BIRTHDAY (01 & 02) */}
+                {!isLoading && !isError && packages.length > 0 && !activeGroupKey && (
+                    <div className="space-y-8">
+                        {PACKAGE_SECTIONS.map((section) => (
+                            <div
+                                key={section.number}
+                                ref={(el) => {
+                                    sectionRefs.current[section.number] = el;
+                                }}
+                                className="bg-white p-5 sm:p-7 rounded-3xl border border-[#e6ccb2]/80 shadow-2xs space-y-5"
+                            >
+                                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 border-b border-[#e6ccb2]/50 pb-4">
+                                    <div className="space-y-1">
+                                        <h3 className="text-base sm:text-lg font-black text-[#3d2314] uppercase tracking-wide flex items-center gap-2">
+                                            <span className="text-[#8c5a3c]">{section.number}</span>
+                                            <span>{section.title}</span>
+                                        </h3>
+                                        <p className="text-xs sm:text-sm text-[#6c584c] font-semibold">
+                                            {section.subtitle}
+                                        </p>
+                                    </div>
+                                    <span
+                                        className={`inline-flex items-center self-start px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border shrink-0 ${section.badgeClass}`}
+                                    >
+                                        {section.badge}
+                                    </span>
+                                </div>
 
-                            const facilityLines = parseDescriptionLines(pkg.description);
-                            const previewFacilities = facilityLines.slice(0, 3);
-                            const remainingCount = facilityLines.length - 3;
-                            const hasFreeMcGames = checkHasFreeMcGames(pkg.title);
-                            const taxNotice = getTaxNotice(pkg.price);
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                    {section.groups.map((group) => {
+                                        const groupItems = groupedPackages[group.key];
+                                        const firstWithImage = groupItems.find(
+                                            (p) => p.image && p.image.trim() !== ''
+                                        );
+                                        const coverSrc = firstWithImage?.image
+                                            ? firstWithImage.image.startsWith('http') ||
+                                                firstWithImage.image.startsWith('/img')
+                                                ? firstWithImage.image
+                                                : `${API_BASE_URL}/storage/${firstWithImage.image}`
+                                            : group.fallbackImage;
 
-                            return (
-                                <div
-                                    key={pkg.id}
-                                    className="bg-white rounded-xl border border-[#e6ccb2]/80 shadow-sm overflow-hidden flex flex-col justify-between hover:border-[#8c5a3c] hover:shadow-md transition duration-200"
-                                >
-                                    <div>
-                                        <div className="relative w-full aspect-video bg-[#FAF0E6]/50 overflow-hidden flex items-center justify-center border-b border-[#e6ccb2]/40">
-                                            {pkgImage ? (
-                                                <img
-                                                    src={pkgImage}
-                                                    alt={pkg.title}
-                                                    className="w-full h-full object-cover"
-                                                />
-                                            ) : (
-                                                <div className="flex flex-col items-center justify-center text-center p-2.5 space-y-1 text-[#a08a7b]">
-                                                    <ImageOff className="w-4.5 h-4.5 opacity-60" />
-                                                    <span className="text-[8px] sm:text-[10px] font-black tracking-wider uppercase">Belum ada gambar</span>
+                                        return (
+                                            <button
+                                                key={group.key}
+                                                type="button"
+                                                onClick={() => handleChangeGroup(group.key, section.number)}
+                                                className="group text-left bg-[#FAF0E6]/40 hover:bg-[#FAF0E6]/80 rounded-2xl border border-[#e6ccb2]/80 hover:border-[#8c5a3c] overflow-hidden transition-all duration-300 shadow-2xs hover:shadow-md flex flex-col cursor-pointer"
+                                            >
+                                                <div className="relative w-full aspect-16/10 overflow-hidden bg-stone-100 border-b border-[#e6ccb2]/50">
+                                                    <img
+                                                        src={coverSrc}
+                                                        alt={group.title}
+                                                        loading="lazy"
+                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                                    />
+                                                    <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs text-[#3d2314] text-[10px] font-black uppercase tracking-wider border border-[#e6ccb2]/80 shadow-xs">
+                                                        {groupItems.length} Paket
+                                                    </div>
                                                 </div>
-                                            )}
 
-                                            <div className="absolute top-2 left-2 bg-[#3d2314]/85 backdrop-blur-xs text-white px-2 py-0.5 rounded-full text-[7.5px] sm:text-[8px] font-black uppercase tracking-wider shadow-xs">
-                                                {idx === 0 ? 'BASIC' : idx === 1 ? 'DELUXE' : 'PREMIUM'}
-                                            </div>
+                                                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
+                                                    <div className="space-y-1">
+                                                        <h4 className="font-black text-base sm:text-lg text-[#3d2314] group-hover:text-[#8c5a3c] transition-colors">
+                                                            {group.title}
+                                                        </h4>
+                                                        <p className="text-xs sm:text-sm text-[#6c584c] font-semibold leading-relaxed">
+                                                            {group.desc}
+                                                        </p>
+                                                    </div>
 
-                                            {hasFreeMcGames && (
-                                                <div className="absolute top-2 right-2 bg-gradient-to-r from-amber-500 to-[#e85a4f] text-white px-2 py-0.5 rounded-full text-[7.5px] sm:text-[8px] font-black uppercase tracking-wider shadow-xs flex items-center gap-1">
-                                                    <PartyPopper className="w-2.5 h-2.5" />
-                                                    <span>+ Free MC & Games</span>
+                                                    <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-black text-[#e85a4f] group-hover:text-[#d4483e] pt-1">
+                                                        <span>{group.cta}</span>
+                                                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                                                    </div>
                                                 </div>
-                                            )}
-                                        </div>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
 
-                                        <div className="p-3.5 space-y-2">
+                {/* TAMPILAN DAFTAR PAKET SETELAH KARTU KATEGORI DIKLIK */}
+                {!isLoading && !isError && packages.length > 0 && activeGroupKey && activeGroupMeta && (
+                    <div className="space-y-5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-[#e6ccb2]/80 shadow-2xs">
+                            <div className="space-y-0.5">
+                                <div className="flex items-center gap-2">
+                                    <span className={`px-2.5 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider border ${activeGroupMeta.section.badgeClass}`}>
+                                        {activeGroupMeta.section.badge}
+                                    </span>
+                                    <span className="text-xs font-bold text-[#8c5a3c]">
+                                        {activeGroupMeta.section.title}
+                                    </span>
+                                </div>
+                                <h3 className="text-base sm:text-lg font-black text-[#3d2314] uppercase">
+                                    {activeGroupMeta.group.title}
+                                </h3>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => handleChangeGroup(null)}
+                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#FAF0E6] hover:bg-[#e6ccb2]/70 text-[#3d2314] font-black text-xs rounded-full border border-[#e6ccb2] transition cursor-pointer self-start sm:self-auto"
+                            >
+                                <ChevronLeft className="w-4 h-4" />
+                                <span>Kembali ke Pilihan Kategori</span>
+                            </button>
+                        </div>
+
+                        {activePackagesList.length === 0 ? (
+                            <div className="py-12 text-center space-y-2 bg-white rounded-3xl border border-[#e6ccb2]/60 p-6">
+                                <Info className="w-6 h-6 text-[#8c5a3c] mx-auto" />
+                                <h4 className="font-black text-sm sm:text-base text-[#3d2314]">
+                                    Paket Belum Tersedia di Kategori Ini
+                                </h4>
+                                <p className="text-xs sm:text-sm text-[#6c584c]">
+                                    Silakan hubungi admin kami via WhatsApp untuk informasi paket {activeGroupMeta.group.title}.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+                                {activePackagesList.map((pkg, idx) => {
+                                    const hasImage = Boolean(pkg.image && pkg.image.trim() !== '');
+                                    const pkgImage = hasImage
+                                        ? (pkg.image!.startsWith('http')
+                                            ? pkg.image!
+                                            : pkg.image!.startsWith('/img')
+                                                ? pkg.image!
+                                                : `${API_BASE_URL}/storage/${pkg.image}`)
+                                        : null;
+
+                                    const facilityLines = parseDescriptionLines(pkg.description);
+                                    const previewFacilities = facilityLines.slice(0, 3);
+                                    const remainingCount = facilityLines.length - 3;
+                                    const hasFreeMcGames = checkHasFreeMcGames(pkg.title);
+                                    const taxNotice = getTaxNotice(pkg.price);
+
+                                    return (
+                                        <div
+                                            key={pkg.id}
+                                            className="bg-white rounded-xl border border-[#e6ccb2]/80 shadow-sm overflow-hidden flex flex-col justify-between hover:border-[#8c5a3c] hover:shadow-md transition duration-200"
+                                        >
                                             <div>
-                                                <h3 className="font-black text-sm sm:text-base text-[#3d2314] leading-tight">
-                                                    {pkg.title}
-                                                </h3>
-                                                {pkg.capacity && (
-                                                    <span className="text-xs sm:text-sm font-bold text-[#8c5a3c] mt-0.5 block">
-                                                        Kapasitas hingga {pkg.capacity} Tamu
-                                                    </span>
-                                                )}
+                                                <div className="relative w-full aspect-video bg-[#FAF0E6]/50 overflow-hidden flex items-center justify-center border-b border-[#e6ccb2]/40">
+                                                    {pkgImage ? (
+                                                        <img
+                                                            src={pkgImage}
+                                                            alt={pkg.title}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex flex-col items-center justify-center text-center p-2.5 space-y-1 text-[#a08a7b]">
+                                                            <ImageOff className="w-4.5 h-4.5 opacity-60" />
+                                                            <span className="text-[8px] sm:text-[10px] font-black tracking-wider uppercase">Belum ada gambar</span>
+                                                        </div>
+                                                    )}
 
-                                                {hasFreeMcGames && (
-                                                    <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200/80 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider">
-                                                        <Sparkles className="w-2.5 h-2.5 text-amber-600" />
-                                                        <span>+ Free MC & Fun Games</span>
-                                                    </span>
-                                                )}
-                                            </div>
+                                                    <div className="absolute top-2 left-2 bg-[#3d2314]/85 backdrop-blur-xs text-white px-2 py-0.5 rounded-full text-[7.5px] sm:text-[8px] font-black uppercase tracking-wider shadow-xs">
+                                                        {idx === 0 ? 'BASIC' : idx === 1 ? 'DELUXE' : 'PREMIUM'}
+                                                    </div>
 
-                                            <div className="space-y-1 border-t border-[#e6ccb2]/50 pt-2">
-                                                <span className="text-[10px] sm:text-xs font-black text-[#8c5a3c] uppercase tracking-wider block">
-                                                    Highlight Fasilitas:
-                                                </span>
-                                                {previewFacilities.length > 0 ? (
-                                                    <div className="space-y-1 text-left">
-                                                        {previewFacilities.map((item, fIdx) => (
-                                                            <div key={fIdx} className="flex items-start gap-1.5 text-xs sm:text-sm text-[#5a4232] font-semibold">
-                                                                <BearPawIcon className="w-2.5 h-2.5 text-[#8c5a3c] shrink-0 mt-0.5" />
-                                                                <span className="line-clamp-1">{item}</span>
-                                                            </div>
-                                                        ))}
-                                                        {remainingCount > 0 && (
-                                                            <span className="text-xs sm:text-sm font-bold text-[#8c5a3c] block pt-0.5">
-                                                                +{remainingCount} fasilitas lainnya...
+                                                    {hasFreeMcGames && (
+                                                        <div className="absolute top-2 right-2 bg-gradient-to-r from-amber-500 to-[#e85a4f] text-white px-2 py-0.5 rounded-full text-[7.5px] sm:text-[8px] font-black uppercase tracking-wider shadow-xs flex items-center gap-1">
+                                                            <PartyPopper className="w-2.5 h-2.5" />
+                                                            <span>+ Free MC & Games</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <div className="p-3.5 space-y-2">
+                                                    <div>
+                                                        <h3 className="font-black text-sm sm:text-base text-[#3d2314] leading-tight">
+                                                            {pkg.title}
+                                                        </h3>
+                                                        {pkg.capacity && (
+                                                            <span className="text-xs sm:text-sm font-bold text-[#8c5a3c] mt-0.5 block">
+                                                                Kapasitas hingga {pkg.capacity} Tamu
+                                                            </span>
+                                                        )}
+
+                                                        {hasFreeMcGames && (
+                                                            <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200/80 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider">
+                                                                <Sparkles className="w-2.5 h-2.5 text-amber-600" />
+                                                                <span>+ Free MC & Fun Games</span>
                                                             </span>
                                                         )}
                                                     </div>
-                                                ) : (
-                                                    <p className="text-xs sm:text-sm text-[#6c584c] italic">Klik tombol detail untuk rincian fasilitas.</p>
-                                                )}
+
+                                                    <div className="space-y-1 border-t border-[#e6ccb2]/50 pt-2">
+                                                        <span className="text-[10px] sm:text-xs font-black text-[#8c5a3c] uppercase tracking-wider block">
+                                                            Highlight Fasilitas:
+                                                        </span>
+                                                        {previewFacilities.length > 0 ? (
+                                                            <div className="space-y-1 text-left">
+                                                                {previewFacilities.map((item, fIdx) => (
+                                                                    <div key={fIdx} className="flex items-start gap-1.5 text-xs sm:text-sm text-[#5a4232] font-semibold">
+                                                                        <BearPawIcon className="w-2.5 h-2.5 text-[#8c5a3c] shrink-0 mt-0.5" />
+                                                                        <span className="line-clamp-1">{item}</span>
+                                                                    </div>
+                                                                ))}
+                                                                {remainingCount > 0 && (
+                                                                    <span className="text-xs sm:text-sm font-bold text-[#8c5a3c] block pt-0.5">
+                                                                        +{remainingCount} fasilitas lainnya...
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        ) : (
+                                                            <p className="text-xs sm:text-sm text-[#6c584c] italic">Klik tombol detail untuk rincian fasilitas.</p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="p-3.5 pt-0 border-t border-[#e6ccb2]/40 space-y-2 mt-0.5">
+                                                <div className="flex items-baseline justify-between pt-1.5">
+                                                    <div>
+                                                        <span className="text-[10px] sm:text-xs font-bold text-[#8c5a3c] uppercase block">
+                                                            {isFunPartyPackage(pkg.title) ? 'Start From' : 'Price'}
+                                                        </span>
+                                                        <span className="font-black text-sm sm:text-base text-[#3d2314]">
+                                                            Rp {new Intl.NumberFormat('id-ID').format(pkg.price)}
+                                                        </span>
+                                                    </div>
+                                                    <span className={`text-[9px] sm:text-[10px] font-bold italic ${taxNotice.isIncluded ? 'text-emerald-700' : 'text-[#8c5a3c]'}`}>
+                                                        {taxNotice.text}
+                                                    </span>
+                                                </div>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSelectedPackage(pkg)}
+                                                    className="w-full py-2.25 bg-[#e85a4f] hover:bg-[#d4483e] active:bg-[#c33d34] text-white font-black text-[10px] sm:text-xs rounded-lg transition text-center uppercase tracking-wider shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
+                                                >
+                                                    <span>VIEW DETAIL & FASILITAS</span>
+                                                    <ArrowRight className="w-3 h-3" />
+                                                </button>
                                             </div>
                                         </div>
-                                    </div>
-
-                                    <div className="p-3.5 pt-0 border-t border-[#e6ccb2]/40 space-y-2 mt-0.5">
-                                        <div className="flex items-baseline justify-between pt-1.5">
-                                            <div>
-                                                <span className="text-[10px] sm:text-xs font-bold text-[#8c5a3c] uppercase block">Price</span>
-                                                <span className="font-black text-sm sm:text-base text-[#3d2314]">
-                                                    Rp {new Intl.NumberFormat('id-ID').format(pkg.price)}
-                                                </span>
-                                            </div>
-                                            <span className={`text-[9px] sm:text-[10px] font-bold italic ${taxNotice.isIncluded ? 'text-emerald-700' : 'text-[#8c5a3c]'}`}>
-                                                {taxNotice.text}
-                                            </span>
-                                        </div>
-
-                                        <button
-                                            onClick={() => setSelectedPackage(pkg)}
-                                            className="w-full py-2.25 bg-[#e85a4f] hover:bg-[#d4483e] active:bg-[#c33d34] text-white font-black text-[10px] sm:text-xs rounded-lg transition text-center uppercase tracking-wider shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
-                                        >
-                                            <span>VIEW DETAIL & FASILITAS</span>
-                                            <ArrowRight className="w-3 h-3" />
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                                    );
+                                })}
+                            </div>
+                        )}
                     </div>
                 )}
             </section>
 
-            {/* 3. OFFICIAL ADD-ONS */}
+            {/* 3. OFFICIAL ADD-ONS (GRID 3x2 SIMETRIS) */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="bg-white p-5 sm:p-8 rounded-3xl border border-[#e6ccb2]/80 shadow-2xs space-y-5">
-                    {/* Header Section */}
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#e6ccb2]/60 pb-3.5">
                         <div className="space-y-0.5">
                             <div className="inline-flex items-center gap-1.5 text-[10px] font-black text-[#e85a4f] uppercase tracking-wider">
@@ -637,32 +927,29 @@ export default function BirthdayPage() {
                         </p>
                     </div>
 
-                    {/* Grid 5 Kolom Sejajar Horizontal di Desktop */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5 sm:gap-4 items-stretch">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
                         {OFFICIAL_ADDONS.map((addon) => (
                             <div
                                 key={addon.id}
-                                className="h-full bg-[#FAF0E6]/50 hover:bg-[#FAF0E6]/80 p-4 rounded-2xl border border-[#e6ccb2]/80 hover:border-[#8c5a3c]/50 transition-all duration-200 flex flex-col justify-between space-y-4"
+                                className="h-full bg-[#FAF0E6]/50 hover:bg-[#FAF0E6]/80 p-4 sm:p-5 rounded-2xl border border-[#e6ccb2]/80 hover:border-[#8c5a3c]/50 transition-all duration-200 flex flex-col justify-between space-y-4"
                             >
-                                {/* Bagian Atas: Judul 2 Baris Seragam & Deskripsi */}
                                 <div className="space-y-2.5">
                                     <div className="flex items-start justify-between gap-2 min-h-10">
-                                        <h3 className="font-black text-xs sm:text-[13px] text-[#3d2314] uppercase leading-snug whitespace-pre-line">
+                                        <h3 className="font-black text-xs sm:text-sm text-[#3d2314] uppercase leading-snug whitespace-pre-line">
                                             {addon.name}
                                         </h3>
                                         <Layers className="w-4 h-4 text-[#8c5a3c] shrink-0 mt-0.5" />
                                     </div>
-                                    <p className="text-[11.5px] sm:text-xs text-[#6c584c] font-semibold leading-relaxed">
+                                    <p className="text-xs text-[#6c584c] font-semibold leading-relaxed">
                                         {addon.desc}
                                     </p>
                                 </div>
 
-                                {/* Bagian Bawah: Footer Biaya Tambahan */}
-                                <div className="pt-2.5 border-t border-[#e6ccb2]/60 flex items-center justify-between gap-1.5">
-                                    <span className="text-[9px] font-bold text-[#8c5a3c] uppercase tracking-wider shrink-0">
-                                        Biaya
+                                <div className="pt-3 border-t border-[#e6ccb2]/60 flex items-center justify-between gap-2">
+                                    <span className="text-[10px] font-bold text-[#8c5a3c] uppercase tracking-wider shrink-0">
+                                        Biaya Tambahan
                                     </span>
-                                    <span className="font-black text-[11px] sm:text-xs text-[#3d2314] text-right whitespace-nowrap tabular-nums">
+                                    <span className="font-black text-xs sm:text-[13px] text-[#3d2314] text-right whitespace-nowrap tabular-nums">
                                         {addon.price}
                                     </span>
                                 </div>
@@ -691,6 +978,7 @@ export default function BirthdayPage() {
                         </span>
 
                         <button
+                            type="button"
                             onClick={handlePrevSlide}
                             aria-label="Foto Sebelumnya"
                             className="w-8 h-8 rounded-full bg-white border border-[#e6ccb2]/80 hover:bg-[#8c5a3c] text-[#8c5a3c] hover:text-white shadow-2xs flex items-center justify-center transition active:scale-95 cursor-pointer"
@@ -701,6 +989,7 @@ export default function BirthdayPage() {
                         </button>
 
                         <button
+                            type="button"
                             onClick={handleNextSlide}
                             aria-label="Foto Berikutnya"
                             className="w-8 h-8 rounded-full bg-white border border-[#e6ccb2]/80 hover:bg-[#8c5a3c] text-[#8c5a3c] hover:text-white shadow-2xs flex items-center justify-center transition active:scale-95 cursor-pointer"
@@ -739,7 +1028,6 @@ export default function BirthdayPage() {
                                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                                     />
 
-                                                    {/* Hover Overlay Icon Zoom */}
                                                     <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-1.5 text-white">
                                                         <div className="p-2 rounded-full bg-white/20 backdrop-blur-xs border border-white/40 shadow-xs">
                                                             <ZoomIn className="w-4 h-4" />
@@ -760,6 +1048,7 @@ export default function BirthdayPage() {
                     {Array.from({ length: totalSlides }).map((_, dotIdx) => (
                         <button
                             key={dotIdx}
+                            type="button"
                             onClick={() => setCurrentSlide(dotIdx)}
                             aria-label={`Pindah ke slide ${dotIdx + 1}`}
                             className={`transition-all duration-300 rounded-full cursor-pointer ${currentSlide === dotIdx
@@ -774,7 +1063,6 @@ export default function BirthdayPage() {
             {/* 5. HOW TO BOOK */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="bg-white p-5 sm:p-7 rounded-3xl border border-[#e6ccb2]/80 shadow-2xs space-y-5">
-                    {/* Header Section */}
                     <div className="flex items-center gap-2 border-b border-[#e6ccb2]/60 pb-3">
                         <BearPawIcon className="w-5 h-5 text-[#8c5a3c] shrink-0" />
                         <h2 className="text-xs sm:text-sm font-black text-[#3d2314] uppercase tracking-wide">
@@ -782,9 +1070,7 @@ export default function BirthdayPage() {
                         </h2>
                     </div>
 
-                    {/* 4 Step Cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-                        {/* Step 1 */}
                         <div className="bg-[#FAF0E6]/50 p-4 rounded-2xl border border-[#e6ccb2]/60 flex flex-col items-center text-center space-y-2">
                             <div className="flex items-center gap-2">
                                 <div className="w-6 h-6 rounded-full bg-[#e85a4f] text-white flex items-center justify-center font-black text-[11px] shadow-2xs shrink-0">
@@ -804,7 +1090,6 @@ export default function BirthdayPage() {
                             </div>
                         </div>
 
-                        {/* Step 2 */}
                         <div className="bg-[#FAF0E6]/50 p-4 rounded-2xl border border-[#e6ccb2]/60 flex flex-col items-center text-center space-y-2">
                             <div className="flex items-center gap-2">
                                 <div className="w-6 h-6 rounded-full bg-[#e85a4f] text-white flex items-center justify-center font-black text-[11px] shadow-2xs shrink-0">
@@ -824,7 +1109,6 @@ export default function BirthdayPage() {
                             </div>
                         </div>
 
-                        {/* Step 3 */}
                         <div className="bg-[#FAF0E6]/50 p-4 rounded-2xl border border-[#e6ccb2]/60 flex flex-col items-center text-center space-y-2">
                             <div className="flex items-center gap-2">
                                 <div className="w-6 h-6 rounded-full bg-[#e85a4f] text-white flex items-center justify-center font-black text-[11px] shadow-2xs shrink-0">
@@ -844,7 +1128,6 @@ export default function BirthdayPage() {
                             </div>
                         </div>
 
-                        {/* Step 4 */}
                         <div className="bg-[#FAF0E6]/50 p-4 rounded-2xl border border-[#e6ccb2]/60 flex flex-col items-center text-center space-y-2">
                             <div className="flex items-center gap-2">
                                 <div className="w-6 h-6 rounded-full bg-[#e85a4f] text-white flex items-center justify-center font-black text-[11px] shadow-2xs shrink-0">
@@ -894,17 +1177,18 @@ export default function BirthdayPage() {
             {/* 7. MODAL DETAIL PAKET */}
             {selectedPackage && (
                 <div
+                    data-lenis-prevent
                     onClick={() => setSelectedPackage(null)}
-                    className="fixed inset-0 z-[99999] w-screen h-[100dvh] flex items-center justify-center bg-black/65 backdrop-blur-md p-4"
-                    onWheel={(e) => e.stopPropagation()}
-                    onTouchMove={(e) => e.stopPropagation()}
+                    className="fixed inset-0 z-[99999] w-screen h-dvh flex items-center justify-center bg-black/65 backdrop-blur-md p-4 overscroll-contain animate-in fade-in duration-200"
                 >
                     <div
                         id="bday-modal-card"
+                        data-lenis-prevent
                         onClick={(e) => e.stopPropagation()}
-                        className="relative w-full max-w-lg bg-white rounded-3xl border border-[#e6ccb2] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+                        className="relative w-full max-w-lg bg-white rounded-3xl border border-[#e6ccb2] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200"
                     >
                         <button
+                            type="button"
                             onClick={() => setSelectedPackage(null)}
                             aria-label="Tutup Detail"
                             className="absolute top-4 right-4 z-30 w-9 h-9 rounded-full bg-white/95 hover:bg-[#8c5a3c] text-[#3d2314] hover:text-white shadow-md border border-[#e6ccb2]/80 flex items-center justify-center transition cursor-pointer"
@@ -912,7 +1196,7 @@ export default function BirthdayPage() {
                             <X className="w-4 h-4" />
                         </button>
 
-                        <div className="overflow-y-auto p-6 space-y-5">
+                        <div className="overflow-y-auto overscroll-contain p-6 space-y-5">
                             <div className="relative w-full aspect-16/10 bg-stone-50 rounded-2xl overflow-hidden border border-[#e6ccb2]/60 flex items-center justify-center">
                                 {selectedPackage.image && selectedPackage.image.trim() !== '' ? (
                                     <img
@@ -970,6 +1254,32 @@ export default function BirthdayPage() {
                                     )}
                                 </div>
 
+                                {/* Pilihan Paket MBG Meal (Khusus Fun Party) */}
+                                {isFunPartyPackage(selectedPackage.title) && (
+                                    <div className="space-y-2 pt-1">
+                                        <span className="text-[10px] font-black text-[#8c5a3c] uppercase tracking-wider flex items-center gap-1.5">
+                                            <Utensils className="w-3.5 h-3.5 text-[#8c5a3c]" />
+                                            <span>Pilihan Paket MBG Meal:</span>
+                                        </span>
+                                        <div className="space-y-1.5">
+                                            {FUN_PARTY_MBG_MEALS.map((meal, mIdx) => (
+                                                <div
+                                                    key={mIdx}
+                                                    className="flex items-center justify-between px-3 py-2 bg-[#FAF0E6]/60 rounded-xl border border-[#e6ccb2]/60 text-xs"
+                                                >
+                                                    <div className="flex items-center gap-2 font-bold text-[#3d2314]">
+                                                        <BearPawIcon className="w-3 h-3 text-[#8c5a3c] shrink-0" />
+                                                        <span>{meal.name}</span>
+                                                    </div>
+                                                    <span className="font-black text-[#e85a4f] whitespace-nowrap tabular-nums">
+                                                        {meal.price}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
                                 <div className="py-2.5 border-y border-[#e6ccb2]/50 space-y-2">
                                     <span className="text-[10px] font-black text-[#3d2314] uppercase block">
                                         Semua Fasilitas Yang Didapatkan:
@@ -992,7 +1302,6 @@ export default function BirthdayPage() {
                                 </div>
                             </div>
 
-                            {/* Rincian Pilihan Add-Ons Resmi (Disembunyikan untuk Surprise Bday, Tiny Party, Happy Party, Teddy Party) */}
                             {!shouldHideAddons(selectedPackage.title) && (
                                 <div className="space-y-2">
                                     <span className="text-[10px] font-black text-[#8c5a3c] uppercase block">
@@ -1014,7 +1323,9 @@ export default function BirthdayPage() {
 
                             <div className="pt-2 border-t border-[#e6ccb2]/50 flex items-center justify-between">
                                 <div>
-                                    <span className="text-[10px] font-bold text-[#8c5a3c] block uppercase">Harga Paket</span>
+                                    <span className="text-[10px] font-bold text-[#8c5a3c] block uppercase">
+                                        {isFunPartyPackage(selectedPackage.title) ? 'Start From' : 'Harga Paket'}
+                                    </span>
                                     <span className="font-black text-lg text-[#3d2314]">
                                         Rp {new Intl.NumberFormat('id-ID').format(selectedPackage.price)}
                                     </span>
@@ -1043,13 +1354,12 @@ export default function BirthdayPage() {
             {/* ================================================= */}
             {zoomedPhotoIndex !== null && GALLERY_PHOTOS[zoomedPhotoIndex] && (
                 <div
+                    data-lenis-prevent
                     onClick={() => setZoomedPhotoIndex(null)}
-                    className="fixed inset-0 z-[999999] w-screen h-[100dvh] flex items-center justify-center bg-black/90 backdrop-blur-md p-3 sm:p-6"
-                    onWheel={(e) => e.stopPropagation()}
-                    onTouchMove={(e) => e.stopPropagation()}
+                    className="fixed inset-0 z-[999999] w-screen h-dvh flex items-center justify-center bg-black/90 backdrop-blur-md p-3 sm:p-6 overscroll-contain animate-in fade-in duration-200"
                 >
-                    {/* Tombol Tutup X di Pojok Kanan Atas */}
                     <button
+                        type="button"
                         onClick={() => setZoomedPhotoIndex(null)}
                         aria-label="Tutup Zoom"
                         className="absolute top-4 right-4 z-50 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 text-white flex items-center justify-center transition backdrop-blur-md border border-white/30 cursor-pointer shadow-lg active:scale-95"
@@ -1057,8 +1367,8 @@ export default function BirthdayPage() {
                         <X className="w-5 h-5" />
                     </button>
 
-                    {/* Tombol Panah Kiri (Foto Sebelumnya) */}
                     <button
+                        type="button"
                         onClick={(e) => {
                             e.stopPropagation();
                             handlePrevZoomPhoto();
@@ -1069,8 +1379,8 @@ export default function BirthdayPage() {
                         <ChevronLeft className="w-6 h-6" />
                     </button>
 
-                    {/* Tombol Panah Kanan (Foto Berikutnya) */}
                     <button
+                        type="button"
                         onClick={(e) => {
                             e.stopPropagation();
                             handleNextZoomPhoto();
@@ -1081,7 +1391,6 @@ export default function BirthdayPage() {
                         <ChevronRight className="w-6 h-6" />
                     </button>
 
-                    {/* Gambar Zoom dengan Ukuran Maksimal & Proporsional */}
                     <div
                         onClick={(e) => e.stopPropagation()}
                         className="relative max-w-5xl max-h-[85vh] w-full flex flex-col items-center justify-center animate-in fade-in zoom-in-95 duration-200 select-none"
@@ -1092,7 +1401,6 @@ export default function BirthdayPage() {
                             className="max-w-full max-h-[80vh] w-auto h-auto object-contain rounded-2xl shadow-2xl border border-white/20"
                         />
 
-                        {/* Keterangan & Nomor Urut Foto di Bawah */}
                         <div className="mt-3 px-4 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white text-xs font-bold flex items-center gap-2">
                             <span>{GALLERY_PHOTOS[zoomedPhotoIndex].alt}</span>
                             <span className="text-[#d4a373]">({zoomedPhotoIndex + 1} / {GALLERY_PHOTOS.length})</span>

@@ -210,7 +210,6 @@ export default function RootLayout({
           <main className="bg-[#fffaf1] flex-1">{children}</main>
           <Footer />
         </SmoothScroll>
-        <WelcomePopup />
         {/* Google tag (gtag.js) */}
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-40E5JR4WGD"
