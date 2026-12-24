@@ -54,6 +54,68 @@ const OFFICIAL_ADDONS = [
     }
 ];
 
+// Add-Ons Khusus Fun Party
+const FUN_PARTY_ADDONS = [
+    {
+        id: 1,
+        name: 'TABLE DEKOR STANDARD',
+        desc: 'Dekorasi meja sederhana namun tetap cantik yang dilengkapi dengan perlengkapan makan untuk menyempurnakan momen spesial.',
+        price: 'Rp 80.000 / pax',
+    },
+    {
+        id: 2,
+        name: 'TABLE DEKOR PREMIUM',
+        desc: 'Dekorasi meja eksklusif dengan detail yang lebih lengkap dan tampilan lebih mewah untuk menciptakan momen acara yang istimewa.',
+        price: 'Rp 95.000 / pax',
+    },
+    {
+        id: 3,
+        name: 'BACKDROP EKSKLUSIF',
+        desc: 'Backdrop foto 3D custom nama & karakter beruang To Meet untuk kenangan foto manis.',
+        price: 'Rp 1.500.000',
+    },
+    {
+        id: 4,
+        name: 'PHOTOBOOTH',
+        desc: 'Layanan photobooth untuk mengabadikan momen seru bersama teman dan keluarga melalui sesi foto dengan hasil cetak foto yang bisa dibawa pulang sebagai kenang-kenangan.',
+        price: 'Rp 1.200.000',
+    },
+    {
+        id: 5,
+        name: 'FACE PAINTING',
+        desc: 'Layanan face painting profesional untuk anak-anak dengan tema beruang lucu dan aman.',
+        price: 'Rp 1.200.000 / 30 Anak',
+    },
+];
+
+// Add-Ons Khusus Dream Party
+const DREAM_PARTY_ADDONS = [
+    {
+        id: 1,
+        name: 'TABLE DEKOR STANDARD',
+        desc: 'Dekorasi meja sederhana namun tetap cantik yang dilengkapi dengan perlengkapan makan untuk menyempurnakan momen spesial.',
+        price: 'Rp 80.000 / pax',
+    },
+    {
+        id: 2,
+        name: 'TABLE DEKOR PREMIUM',
+        desc: 'Dekorasi meja eksklusif dengan detail yang lebih lengkap dan tampilan lebih mewah untuk menciptakan momen acara yang istimewa.',
+        price: 'Rp 95.000 / pax',
+    },
+    {
+        id: 3,
+        name: 'PHOTOBOOTH',
+        desc: 'Layanan photobooth untuk mengabadikan momen seru bersama teman dan keluarga melalui sesi foto dengan hasil cetak foto yang bisa dibawa pulang sebagai kenang-kenangan.',
+        price: 'Rp 1.200.000',
+    },
+    {
+        id: 4,
+        name: 'FACE PAINTING',
+        desc: 'Layanan face painting profesional untuk anak-anak dengan tema beruang lucu dan aman.',
+        price: 'Rp 1.200.000 / 30 Anak',
+    },
+];
+
 // Pilihan Paket MBG Meal khusus Fun Party
 const FUN_PARTY_MBG_MEALS = [
     { name: 'MBG Onigiri', price: 'Rp 2.700.000' },
@@ -217,6 +279,12 @@ function getOnTheGoInfo(title?: string | null): {
         backdropLabel: null,
         isBackdropIncluded: false,
     };
+}
+
+function getPackageAddons(title?: string | null) {
+    if (isDreamPartyPackage(title)) return DREAM_PARTY_ADDONS;
+    if (isFunPartyPackage(title)) return FUN_PARTY_ADDONS;
+    return OFFICIAL_ADDONS;
 }
 
 type PackageGroupKey = 'in_house' | 'on_the_go' | 'surprise' | 'family';
@@ -1450,13 +1518,13 @@ export default function BirthdayPage() {
                                         Tersedia Pilihan Add-Ons:
                                     </span>
                                     <div className="space-y-1.5">
-                                        {OFFICIAL_ADDONS.map((addon) => (
+                                        {getPackageAddons(selectedPackage.title).map((addon) => (
                                             <div key={addon.id} className="flex items-center justify-between p-2.5 bg-[#FAF0E6]/50 rounded-xl border border-[#e6ccb2]/50 text-xs">
                                                 <div>
                                                     <span className="font-black text-[#3d2314] block">{addon.name}</span>
                                                     <span className="text-[10px] text-[#6c584c] font-medium">{addon.desc}</span>
                                                 </div>
-                                                <span className="font-black text-[#e85a4f] text-[11px] shrink-0 ml-2">{addon.price}</span>
+                                                <span className="font-black text-[#e85a4f] text-[11px] shrink-0 ml-2 whitespace-nowrap tabular-nums">{addon.price}</span>
                                             </div>
                                         ))}
                                     </div>
