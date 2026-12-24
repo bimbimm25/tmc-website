@@ -25,6 +25,7 @@ export default function SmoothScroll({ children }: SmoothScrollProps) {
             syncTouch: false,      // Jaga scroll mobile tetap natural tanpa lag input
         });
 
+        (window as any).__lenis = lenis;
         lenisRef.current = lenis;
 
         let rafId: number;
@@ -36,6 +37,7 @@ export default function SmoothScroll({ children }: SmoothScrollProps) {
         rafId = requestAnimationFrame(raf);
 
         return () => {
+            delete (window as any).__lenis;
             cancelAnimationFrame(rafId);
             lenis.destroy();
             lenisRef.current = null;
@@ -50,7 +52,7 @@ export default function SmoothScroll({ children }: SmoothScrollProps) {
         lenisRef.current.stop();
 
         // Paksa scroll langsung ke puncak halaman secara instan (tanpa animasi transisi)
-        lenisRef.current.scrollTo(0, { immediate: true });
+        lenisRef.current.scrollTo(0, { immediate: true, force: true });
         window.scrollTo(0, 0);
 
         // Lanjutkan kembali engine scroll Lenis

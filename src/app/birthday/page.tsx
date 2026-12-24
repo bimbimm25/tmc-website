@@ -202,53 +202,53 @@ const PACKAGE_SECTIONS: {
         fallbackImage: string;
     }[];
 }[] = [
-    {
-        number: '01.',
-        title: 'BIRTHDAY PARTY',
-        subtitle: 'For a more special celebration, planned, and prepared just for you.',
-        badge: 'RESERVATION REQUIRED',
-        badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
-        groups: [
-            {
-                key: 'in_house',
-                title: 'Birthday Party In House',
-                desc: 'Celebrate your birthday at To Meet Cafe (Mini Cub, Teddy Bliss, Golden Bear).',
-                cta: 'View Package & Facilities',
-                fallbackImage: '/img/gallery-birthday/Galery.jpg',
-            },
-            {
-                key: 'on_the_go',
-                title: 'Birthday Party On The Go',
-                desc: 'Bring the birthday celebration to your chosen location (Fun Party, Dream Party).',
-                cta: 'View Package & Facilities',
-                fallbackImage: '/img/gallery-birthday/Galery(1).jpg',
-            },
-        ],
-    },
-    {
-        number: '02.',
-        title: 'IN-CAFE BIRTHDAY PACKAGE',
-        subtitle: 'Simple birthday celebrations you can enjoy directly at the cafe.',
-        badge: 'WALK-IN',
-        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        groups: [
-            {
-                key: 'surprise',
-                title: 'Paket Surprise Birthday',
-                desc: 'A little surprise for your special someone directly at the cafe.',
-                cta: 'View Details',
-                fallbackImage: '/img/gallery-birthday/Galery(2).jpg',
-            },
-            {
-                key: 'family',
-                title: 'Family Package Birthday',
-                desc: 'Celebrate special moments with family (Tiny Party, Teddy Party, Happy Party).',
-                cta: 'View Details',
-                fallbackImage: '/img/gallery-birthday/Galery(3).jpg',
-            },
-        ],
-    },
-];
+        {
+            number: '01.',
+            title: 'BIRTHDAY PARTY',
+            subtitle: 'For a more special celebration, planned, and prepared just for you.',
+            badge: 'RESERVATION REQUIRED',
+            badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+            groups: [
+                {
+                    key: 'in_house',
+                    title: 'Birthday Party In House',
+                    desc: 'Celebrate your birthday at To Meet Cafe (Mini Cub, Teddy Bliss, Golden Bear).',
+                    cta: 'View Package & Facilities',
+                    fallbackImage: '/img/gallery-birthday/Galery.jpg',
+                },
+                {
+                    key: 'on_the_go',
+                    title: 'Birthday Party On The Go',
+                    desc: 'Bring the birthday celebration to your chosen location (Fun Party, Dream Party).',
+                    cta: 'View Package & Facilities',
+                    fallbackImage: '/img/gallery-birthday/Galery(1).jpg',
+                },
+            ],
+        },
+        {
+            number: '02.',
+            title: 'IN-CAFE BIRTHDAY PACKAGE',
+            subtitle: 'Simple birthday celebrations you can enjoy directly at the cafe.',
+            badge: 'WALK-IN',
+            badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            groups: [
+                {
+                    key: 'surprise',
+                    title: 'Paket Surprise Birthday',
+                    desc: 'A little surprise for your special someone directly at the cafe.',
+                    cta: 'View Details',
+                    fallbackImage: '/img/gallery-birthday/Galery(2).jpg',
+                },
+                {
+                    key: 'family',
+                    title: 'Family Package Birthday',
+                    desc: 'Celebrate special moments with family (Tiny Party, Teddy Party, Happy Party).',
+                    cta: 'View Details',
+                    fallbackImage: '/img/gallery-birthday/Galery(3).jpg',
+                },
+            ],
+        },
+    ];
 
 function matchPackageToGroup(title?: string | null): PackageGroupKey | null {
     if (!title) return null;
@@ -357,11 +357,23 @@ export default function BirthdayPage() {
     const scrollToElementTop = (el: HTMLElement | null) => {
         if (!el) return;
         const navbarOffset = 90;
-        const targetY = el.getBoundingClientRect().top + window.scrollY - navbarOffset;
-        window.scrollTo({
-            top: Math.max(0, targetY),
-            behavior: 'instant',
-        });
+        const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - navbarOffset);
+        const lenis = (window as any).__lenis;
+
+        if (lenis) {
+            lenis.stop();
+            lenis.resize();
+            lenis.scrollTo(targetY, { immediate: true, force: true });
+            window.scrollTo({ top: targetY, behavior: 'instant' });
+            setTimeout(() => {
+                lenis.start();
+            }, 50);
+        } else {
+            window.scrollTo({
+                top: targetY,
+                behavior: 'instant',
+            });
+        }
     };
 
     const handleChangeGroup = (groupKey: PackageGroupKey | null, sectionNumber?: string) => {
