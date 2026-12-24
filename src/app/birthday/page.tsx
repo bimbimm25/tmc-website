@@ -186,6 +186,39 @@ function isFunPartyPackage(title?: string | null): boolean {
     return title.toLowerCase().includes('fun party');
 }
 
+function isDreamPartyPackage(title?: string | null): boolean {
+    if (!title) return false;
+    return title.toLowerCase().includes('dream party');
+}
+
+function getOnTheGoInfo(title?: string | null): {
+    hasFreeMcMascot: boolean;
+    backdropLabel: string | null;
+    isBackdropIncluded: boolean;
+} {
+    if (isFunPartyPackage(title)) {
+        return {
+            hasFreeMcMascot: true,
+            backdropLabel: 'Tanpa Backdrop',
+            isBackdropIncluded: false,
+        };
+    }
+
+    if (isDreamPartyPackage(title)) {
+        return {
+            hasFreeMcMascot: true,
+            backdropLabel: 'Termasuk Backdrop',
+            isBackdropIncluded: true,
+        };
+    }
+
+    return {
+        hasFreeMcMascot: false,
+        backdropLabel: null,
+        isBackdropIncluded: false,
+    };
+}
+
 type PackageGroupKey = 'in_house' | 'on_the_go' | 'surprise' | 'family';
 
 const PACKAGE_SECTIONS: {
@@ -202,53 +235,53 @@ const PACKAGE_SECTIONS: {
         fallbackImage: string;
     }[];
 }[] = [
-        {
-            number: '01.',
-            title: 'BIRTHDAY PARTY',
-            subtitle: 'For a more special celebration, planned, and prepared just for you.',
-            badge: 'RESERVATION REQUIRED',
-            badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
-            groups: [
-                {
-                    key: 'in_house',
-                    title: 'Birthday Party In House',
-                    desc: 'Celebrate your birthday at To Meet Cafe (Mini Cub, Teddy Bliss, Golden Bear).',
-                    cta: 'View Package & Facilities',
-                    fallbackImage: '/img/gallery-birthday/Galery.jpg',
-                },
-                {
-                    key: 'on_the_go',
-                    title: 'Birthday Party On The Go',
-                    desc: 'Bring the birthday celebration to your chosen location (Fun Party, Dream Party).',
-                    cta: 'View Package & Facilities',
-                    fallbackImage: '/img/gallery-birthday/Galery(1).jpg',
-                },
-            ],
-        },
-        {
-            number: '02.',
-            title: 'IN-CAFE BIRTHDAY PACKAGE',
-            subtitle: 'Simple birthday celebrations you can enjoy directly at the cafe.',
-            badge: 'WALK-IN',
-            badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-            groups: [
-                {
-                    key: 'surprise',
-                    title: 'Paket Surprise Birthday',
-                    desc: 'A little surprise for your special someone directly at the cafe.',
-                    cta: 'View Details',
-                    fallbackImage: '/img/gallery-birthday/Galery(2).jpg',
-                },
-                {
-                    key: 'family',
-                    title: 'Family Package Birthday',
-                    desc: 'Celebrate special moments with family (Tiny Party, Teddy Party, Happy Party).',
-                    cta: 'View Details',
-                    fallbackImage: '/img/gallery-birthday/Galery(3).jpg',
-                },
-            ],
-        },
-    ];
+    {
+        number: '01.',
+        title: 'BIRTHDAY PARTY',
+        subtitle: 'For a more special celebration, planned, and prepared just for you.',
+        badge: 'RESERVATION REQUIRED',
+        badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+        groups: [
+            {
+                key: 'in_house',
+                title: 'Birthday Party In House',
+                desc: 'Celebrate your birthday at To Meet Cafe (Mini Cub, Teddy Bliss, Golden Bear).',
+                cta: 'View Package & Facilities',
+                fallbackImage: '/img/gallery-birthday/Galery.jpg',
+            },
+            {
+                key: 'on_the_go',
+                title: 'Birthday Party On The Go',
+                desc: 'Bring the birthday celebration to your chosen location (Fun Party, Dream Party).',
+                cta: 'View Package & Facilities',
+                fallbackImage: '/img/gallery-birthday/Galery(1).jpg',
+            },
+        ],
+    },
+    {
+        number: '02.',
+        title: 'IN-CAFE BIRTHDAY PACKAGE',
+        subtitle: 'Simple birthday celebrations you can enjoy directly at the cafe.',
+        badge: 'WALK-IN',
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        groups: [
+            {
+                key: 'surprise',
+                title: 'Paket Surprise Birthday',
+                desc: 'A little surprise for your special someone directly at the cafe.',
+                cta: 'View Details',
+                fallbackImage: '/img/gallery-birthday/Galery(2).jpg',
+            },
+            {
+                key: 'family',
+                title: 'Family Package Birthday',
+                desc: 'Celebrate special moments with family (Tiny Party, Teddy Party, Happy Party).',
+                cta: 'View Details',
+                fallbackImage: '/img/gallery-birthday/Galery(3).jpg',
+            },
+        ],
+    },
+];
 
 function matchPackageToGroup(title?: string | null): PackageGroupKey | null {
     if (!title) return null;
@@ -337,6 +370,11 @@ export default function BirthdayPage() {
     }, [activeGroupKey]);
 
     const activePackagesList = activeGroupKey ? groupedPackages[activeGroupKey] : [];
+
+    const selectedOnTheGoInfo = useMemo(
+        () => getOnTheGoInfo(selectedPackage?.title),
+        [selectedPackage]
+    );
 
     const handlePrevSlide = () => {
         setCurrentSlide((prev) => (prev === 0 ? totalSlides - 1 : prev - 1));
@@ -811,6 +849,7 @@ export default function BirthdayPage() {
                                     const remainingCount = facilityLines.length - 3;
                                     const hasFreeMcGames = checkHasFreeMcGames(pkg.title);
                                     const taxNotice = getTaxNotice(pkg.price);
+                                    const onTheGoInfo = getOnTheGoInfo(pkg.title);
 
                                     return (
                                         <div
@@ -842,6 +881,13 @@ export default function BirthdayPage() {
                                                             <span>+ Free MC & Games</span>
                                                         </div>
                                                     )}
+
+                                                    {onTheGoInfo.hasFreeMcMascot && (
+                                                        <div className="absolute top-2 right-2 bg-gradient-to-r from-amber-500 to-[#e85a4f] text-white px-2 py-0.5 rounded-full text-[7.5px] sm:text-[8px] font-black uppercase tracking-wider shadow-xs flex items-center gap-1">
+                                                            <PartyPopper className="w-2.5 h-2.5" />
+                                                            <span>+ Free MC & Bear Mascot</span>
+                                                        </div>
+                                                    )}
                                                 </div>
 
                                                 <div className="p-3.5 space-y-2">
@@ -860,6 +906,31 @@ export default function BirthdayPage() {
                                                                 <Sparkles className="w-2.5 h-2.5 text-amber-600" />
                                                                 <span>+ Free MC & Fun Games</span>
                                                             </span>
+                                                        )}
+
+                                                        {onTheGoInfo.hasFreeMcMascot && (
+                                                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200/80 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider">
+                                                                    <Sparkles className="w-2.5 h-2.5 text-amber-600" />
+                                                                    <span>+ Free MC & Bear Mascot</span>
+                                                                </span>
+                                                                {onTheGoInfo.backdropLabel && (
+                                                                    <span
+                                                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${
+                                                                            onTheGoInfo.isBackdropIncluded
+                                                                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200/80'
+                                                                                : 'bg-stone-100 text-stone-700 border-stone-200'
+                                                                        }`}
+                                                                    >
+                                                                        {onTheGoInfo.isBackdropIncluded ? (
+                                                                            <Layers className="w-2.5 h-2.5 text-emerald-600" />
+                                                                        ) : (
+                                                                            <ImageOff className="w-2.5 h-2.5 text-stone-500" />
+                                                                        )}
+                                                                        <span>{onTheGoInfo.backdropLabel}</span>
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                         )}
                                                     </div>
 
@@ -1235,6 +1306,13 @@ export default function BirthdayPage() {
                                         <span>+ Free MC & Fun Games</span>
                                     </div>
                                 )}
+
+                                {selectedOnTheGoInfo.hasFreeMcMascot && (
+                                    <div className="absolute top-3 left-3 bg-gradient-to-r from-amber-500 to-[#e85a4f] text-white px-2.5 py-1 rounded-full text-[8.5px] font-black uppercase tracking-wider shadow-sm flex items-center gap-1.5">
+                                        <PartyPopper className="w-3 h-3" />
+                                        <span>+ Free MC & Bear Mascot</span>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="space-y-2">
@@ -1263,6 +1341,31 @@ export default function BirthdayPage() {
                                             <PartyPopper className="w-3 h-3 text-amber-600" />
                                             <span>+ Free MC & Fun Games</span>
                                         </span>
+                                    )}
+
+                                    {selectedOnTheGoInfo.hasFreeMcMascot && (
+                                        <>
+                                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-50 text-amber-900 border border-amber-300 rounded-md text-[9.5px] font-black uppercase tracking-wider">
+                                                <PartyPopper className="w-3 h-3 text-amber-600" />
+                                                <span>+ Free MC & Bear Mascot</span>
+                                            </span>
+                                            {selectedOnTheGoInfo.backdropLabel && (
+                                                <span
+                                                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-[9.5px] font-black uppercase tracking-wider ${
+                                                        selectedOnTheGoInfo.isBackdropIncluded
+                                                            ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                                                            : 'bg-stone-100 text-stone-700 border-stone-300'
+                                                    }`}
+                                                >
+                                                    {selectedOnTheGoInfo.isBackdropIncluded ? (
+                                                        <Layers className="w-3 h-3 text-emerald-600" />
+                                                    ) : (
+                                                        <ImageOff className="w-3 h-3 text-stone-500" />
+                                                    )}
+                                                    <span>{selectedOnTheGoInfo.backdropLabel}</span>
+                                                </span>
+                                            )}
+                                        </>
                                     )}
                                 </div>
 
@@ -1309,6 +1412,33 @@ export default function BirthdayPage() {
                                                 <PartyPopper className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                                                 <span>Free MC & Fun Games interaktif untuk memeriahkan pesta ulang tahun</span>
                                             </div>
+                                        )}
+
+                                        {selectedOnTheGoInfo.hasFreeMcMascot && (
+                                            <>
+                                                <div className="flex items-start gap-2 text-xs text-amber-800 font-bold leading-relaxed bg-amber-50/70 p-1.5 rounded-lg border border-amber-200 mt-1">
+                                                    <PartyPopper className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                                    <span>Free MC & Bear Mascot untuk memeriahkan pesta ulang tahun</span>
+                                                </div>
+                                                <div
+                                                    className={`flex items-start gap-2 text-xs font-bold leading-relaxed p-1.5 rounded-lg border mt-1 ${
+                                                        selectedOnTheGoInfo.isBackdropIncluded
+                                                            ? 'text-emerald-800 bg-emerald-50/70 border-emerald-200'
+                                                            : 'text-stone-700 bg-stone-100/80 border-stone-200'
+                                                    }`}
+                                                >
+                                                    {selectedOnTheGoInfo.isBackdropIncluded ? (
+                                                        <Layers className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                                                    ) : (
+                                                        <ImageOff className="w-3.5 h-3.5 text-stone-500 shrink-0 mt-0.5" />
+                                                    )}
+                                                    <span>
+                                                        {selectedOnTheGoInfo.isBackdropIncluded
+                                                            ? 'Termasuk Backdrop untuk dekorasi & spot foto acara'
+                                                            : 'Tanpa Backdrop (tersedia opsi Add-On Backdrop Eksklusif)'}
+                                                    </span>
+                                                </div>
+                                            </>
                                         )}
                                     </div>
                                 </div>
