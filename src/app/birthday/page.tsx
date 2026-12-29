@@ -18,31 +18,31 @@ let cachedBirthdayPackages: BirthdayPackageItem[] | null = null;
 const OFFICIAL_ADDONS = [
     {
         id: 1,
-        name: 'TABLE DEKOR\nSTANDARD',
+        name: 'TABLE DEKOR STANDARD',
         desc: 'Dekorasi meja sederhana namun tetap cantik yang dilengkapi dengan perlengkapan makan untuk menyempurnakan momen spesial (khusus untuk Birthday Package 40 pax)',
         price: 'Rp 80.000 / pax'
     },
     {
         id: 2,
-        name: 'TABLE DEKOR\nPREMIUM',
+        name: 'TABLE DEKOR PREMIUM',
         desc: 'Dekorasi meja eksklusif dengan detail yang lebih lengkap dan tampilan lebih mewah untuk menciptakan momen acara yang istimewa (khusus untuk Birthday Package 40 pax)',
-        price: 'Rp 100.000 / pax'
+        price: 'Rp 95.000 / pax'
     },
     {
         id: 3,
-        name: 'FULL PRIVATE ACCESS\nPLAYGROUND',
+        name: 'FULL PRIVATE ACCESS PLAYGROUND',
         desc: 'Sewa privat eksklusif seluruh area playground tanpa bercampur pengunjung umum.',
         price: 'Rp 3.500.000'
     },
     {
         id: 4,
-        name: 'BACKDROP\nEKSKLUSIF',
+        name: 'BACKDROP EKSKLUSIF',
         desc: 'Backdrop foto 3D custom nama & karakter beruang To Meet untuk kenangan foto manis.',
         price: 'Rp 1.500.000'
     },
     {
         id: 5,
-        name: 'FACE\nPAINTING',
+        name: 'FACE PAINTING',
         desc: 'Layanan face painting profesional untuk anak-anak dengan tema beruang lucu dan aman.',
         price: 'Rp 1.200.000 / 30 Anak'
     },
@@ -123,7 +123,7 @@ const FUN_PARTY_MBG_MEALS = [
     { name: 'MBG Creamy Spaghetti', price: 'Rp 2.900.000' },
 ];
 
-// Foto-Foto Galeri Murni Tanpa Tulisan
+// Foto-Foto Galeri Murni Tanpa Tulisan (32 Foto = 8 Slide Penuh)
 const GALLERY_PHOTOS = [
     { id: 1, image: '/img/gallery-birthday/Galery.jpg', alt: 'To Meet Cafe Gallery 1' },
     { id: 2, image: '/img/gallery-birthday/Galery.png', alt: 'To Meet Cafe Gallery 2' },
@@ -150,6 +150,13 @@ const GALLERY_PHOTOS = [
     { id: 23, image: '/img/gallery-birthday/Galery(21).jpg', alt: 'To Meet Cafe Gallery 23' },
     { id: 24, image: '/img/gallery-birthday/Galery(22).jpg', alt: 'To Meet Cafe Gallery 24' },
     { id: 25, image: '/img/gallery-birthday/Galery(23).jpg', alt: 'To Meet Cafe Gallery 25' },
+    { id: 26, image: '/img/gallery-birthday/Galery(24).png', alt: 'To Meet Cafe Gallery 26' },
+    { id: 27, image: '/img/gallery-birthday/Galery(25).png', alt: 'To Meet Cafe Gallery 27' },
+    { id: 28, image: '/img/gallery-birthday/Galery(27).png', alt: 'To Meet Cafe Gallery 28' },
+    { id: 29, image: '/img/gallery-birthday/Galery(28).png', alt: 'To Meet Cafe Gallery 29' },
+    { id: 30, image: '/img/gallery-birthday/Galery(29).png', alt: 'To Meet Cafe Gallery 30' },
+    { id: 31, image: '/img/gallery-birthday/Galery(30).png', alt: 'To Meet Cafe Gallery 31' },
+    { id: 32, image: '/img/gallery-birthday/Galery(31).png', alt: 'To Meet Cafe Gallery 32' },
 ];
 
 function BearPawIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -313,14 +320,14 @@ const PACKAGE_SECTIONS: {
             {
                 key: 'in_house',
                 title: 'Birthday Party In House',
-                desc: 'Celebrate your birthday at To Meet Cafe (Mini Cub, Teddy Bliss, Golden Bear).',
+                desc: 'Rayakan momen ulang tahun yang spesial di To Meet Cafe dengan pilihan paket pesta ulang tahun yang menarik.',
                 cta: 'View Package & Facilities',
                 fallbackImage: '/img/gallery-birthday/Galery.jpg',
             },
             {
                 key: 'on_the_go',
                 title: 'Birthday Party On The Go',
-                desc: 'Bring the birthday celebration to your chosen location (Fun Party, Dream Party).',
+                desc: 'Rayakan ulang tahun lebih praktis dan berkesan bersama To Meet Cafe dengan layanan pesta ulang tahun yang hadir langsung di tempat Anda.',
                 cta: 'View Package & Facilities',
                 fallbackImage: '/img/gallery-birthday/Galery(1).jpg',
             },
@@ -336,14 +343,14 @@ const PACKAGE_SECTIONS: {
             {
                 key: 'surprise',
                 title: 'Paket Surprise Birthday',
-                desc: 'A little surprise for your special someone directly at the cafe.',
+                desc: 'Rayakan momen ulang tahun dengan surprise sederhana namun berkesan untuk orang tersayang.',
                 cta: 'View Details',
                 fallbackImage: '/img/gallery-birthday/Galery(2).jpg',
             },
             {
                 key: 'family',
                 title: 'Family Package Birthday',
-                desc: 'Celebrate special moments with family (Tiny Party, Teddy Party, Happy Party).',
+                desc: 'Rayakan momen ulang tahun bersama keluarga dan orang terdekat dengan suasana hangat dan menyenangkan melalui pilihan paket spesial.',
                 cta: 'View Details',
                 fallbackImage: '/img/gallery-birthday/Galery(3).jpg',
             },
@@ -1060,7 +1067,7 @@ export default function BirthdayPage() {
                 )}
             </section>
 
-            {/* 3. OFFICIAL ADD-ONS (GRID 3x2 SIMETRIS) */}
+            {/* 3. OFFICIAL ADD-ONS (GRID 3x2 SIMETRIS & JUDUL SEJAJAR) */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="bg-white p-5 sm:p-8 rounded-3xl border border-[#e6ccb2]/80 shadow-2xs space-y-5">
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#e6ccb2]/60 pb-3.5">
@@ -1085,8 +1092,8 @@ export default function BirthdayPage() {
                                 className="h-full bg-[#FAF0E6]/50 hover:bg-[#FAF0E6]/80 p-4 sm:p-5 rounded-2xl border border-[#e6ccb2]/80 hover:border-[#8c5a3c]/50 transition-all duration-200 flex flex-col justify-between space-y-4"
                             >
                                 <div className="space-y-2.5">
-                                    <div className="flex items-start justify-between gap-2 min-h-10">
-                                        <h3 className="font-black text-xs sm:text-sm text-[#3d2314] uppercase leading-snug whitespace-pre-line">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <h3 className="font-black text-xs sm:text-sm text-[#3d2314] uppercase leading-snug">
                                             {addon.name}
                                         </h3>
                                         <Layers className="w-4 h-4 text-[#8c5a3c] shrink-0 mt-0.5" />
@@ -1110,7 +1117,7 @@ export default function BirthdayPage() {
                 </div>
             </section>
 
-            {/* 4. GALLERY (SLIDER 4 PER HALAMAN + ZOOM MODAL) */}
+            {/* 4. GALLERY (SLIDER 4 PER HALAMAN + CENTERED + ZOOM MODAL) */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
                 <div className="flex items-center justify-between border-b border-[#e6ccb2]/60 pb-3">
                     <div className="flex items-center gap-2">
@@ -1154,7 +1161,7 @@ export default function BirthdayPage() {
 
                 <div className="overflow-hidden rounded-3xl">
                     <div
-                        className="flex transition-transform duration-500 ease-out"
+                        className="flex items-start transition-transform duration-500 ease-out"
                         style={{ transform: `translateX(-${currentSlide * 100}%)` }}
                     >
                         {Array.from({ length: totalSlides }).map((_, slideIdx) => {
@@ -1163,20 +1170,20 @@ export default function BirthdayPage() {
 
                             return (
                                 <div key={slideIdx} className="w-full shrink-0">
-                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                                    <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
                                         {currentBatch.map((photo, pSubIdx) => {
                                             const globalIndex = startIdx + pSubIdx;
                                             return (
                                                 <div
                                                     key={photo.id}
                                                     onClick={() => setZoomedPhotoIndex(globalIndex)}
-                                                    className="group relative w-full aspect-16/10 rounded-2xl overflow-hidden border border-[#e6ccb2]/70 bg-stone-100 shadow-2xs hover:shadow-md transition-all duration-300 cursor-pointer"
+                                                    className="group relative w-[calc(50%-0.375rem)] sm:w-[calc(25%-0.75rem)] aspect-16/10 rounded-2xl overflow-hidden border border-[#e6ccb2]/70 bg-stone-100 shadow-2xs hover:shadow-md transition-all duration-300 cursor-pointer"
                                                 >
                                                     <img
                                                         src={photo.image}
                                                         alt={photo.alt}
                                                         loading="lazy"
-                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                                                     />
 
                                                     <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-1.5 text-white">
@@ -1195,7 +1202,7 @@ export default function BirthdayPage() {
                     </div>
                 </div>
 
-                <div className="flex items-center justify-center gap-1.5 pt-1">
+                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
                     {Array.from({ length: totalSlides }).map((_, dotIdx) => (
                         <button
                             key={dotIdx}
