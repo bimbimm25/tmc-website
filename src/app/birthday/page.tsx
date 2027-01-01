@@ -307,7 +307,7 @@ const PACKAGE_SECTIONS: {
         title: string;
         desc: string;
         cta: string;
-        fallbackImage: string;
+        coverImage: string;
     }[];
 }[] = [
     {
@@ -322,14 +322,14 @@ const PACKAGE_SECTIONS: {
                 title: 'Birthday Party In House',
                 desc: 'Rayakan momen ulang tahun yang spesial di To Meet Cafe dengan pilihan paket pesta ulang tahun yang menarik.',
                 cta: 'View Package & Facilities',
-                fallbackImage: '/img/gallery-birthday/Galery.jpg',
+                coverImage: '/img/cover-birthday/cover-in-house.png',
             },
             {
                 key: 'on_the_go',
                 title: 'Birthday Party On The Go',
                 desc: 'Rayakan ulang tahun lebih praktis dan berkesan bersama To Meet Cafe dengan layanan pesta ulang tahun yang hadir langsung di tempat Anda.',
                 cta: 'View Package & Facilities',
-                fallbackImage: '/img/gallery-birthday/Galery(1).jpg',
+                coverImage: '/img/cover-birthday/cover-on-the-go.png',
             },
         ],
     },
@@ -345,14 +345,14 @@ const PACKAGE_SECTIONS: {
                 title: 'Paket Surprise Birthday',
                 desc: 'Rayakan momen ulang tahun dengan surprise sederhana namun berkesan untuk orang tersayang.',
                 cta: 'View Details',
-                fallbackImage: '/img/gallery-birthday/Galery(2).jpg',
+                coverImage: '/img/cover-birthday/cover-surprise.png',
             },
             {
                 key: 'family',
                 title: 'Family Package Birthday',
                 desc: 'Rayakan momen ulang tahun bersama keluarga dan orang terdekat dengan suasana hangat dan menyenangkan melalui pilihan paket spesial.',
                 cta: 'View Details',
-                fallbackImage: '/img/gallery-birthday/Galery(3).jpg',
+                coverImage: '/img/cover-birthday/cover-family.png',
             },
         ],
     },
@@ -816,15 +816,7 @@ export default function BirthdayPage() {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                     {section.groups.map((group) => {
                                         const groupItems = groupedPackages[group.key];
-                                        const firstWithImage = groupItems.find(
-                                            (p) => p.image && p.image.trim() !== ''
-                                        );
-                                        const coverSrc = firstWithImage?.image
-                                            ? firstWithImage.image.startsWith('http') ||
-                                                firstWithImage.image.startsWith('/img')
-                                                ? firstWithImage.image
-                                                : `${API_BASE_URL}/storage/${firstWithImage.image}`
-                                            : group.fallbackImage;
+                                        const coverSrc = group.coverImage;
 
                                         return (
                                             <button
@@ -838,7 +830,7 @@ export default function BirthdayPage() {
                                                         src={coverSrc}
                                                         alt={group.title}
                                                         loading="lazy"
-                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                                                     />
                                                     <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs text-[#3d2314] text-[10px] font-black uppercase tracking-wider border border-[#e6ccb2]/80 shadow-xs">
                                                         {groupItems.length} Paket
@@ -1117,7 +1109,7 @@ export default function BirthdayPage() {
                 </div>
             </section>
 
-            {/* 4. GALLERY (SLIDER 4 PER HALAMAN + CENTERED + ZOOM MODAL) */}
+            {/* 4. GALLERY (SLIDER 4 PER HALAMAN + RATA TENGAH + ZOOM MODAL) */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
                 <div className="flex items-center justify-between border-b border-[#e6ccb2]/60 pb-3">
                     <div className="flex items-center gap-2">
